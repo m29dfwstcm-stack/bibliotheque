@@ -1,0 +1,42 @@
+name: Envoyer à l'App Store
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Numéro de version visible sur l'App Store
+        default: '1.0'
+permissions:
+  contents: read
+jobs:
+  envoyer:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && node construire.mjs && npx cap sync ios
+      - name: Préparer la clé Apple
+        env:
+          P8: ${{ secrets.APPLE_KEY_P8 }}
+        run: |
+          for v in TEAM KEY_ID ISSUER P8; do [ -n "${!v}" ] || { echo "Secret manquant : $v"; exit 1; }; done
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/cle.p8"
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>%s</string></dict></plist>' "$TEAM" > "$RUNNER_TEMP/export.plist"
+      - name: Signer et envoyer
+        run: |
+          # Signé seulement à l'export : pas besoin d'enregistrer un iPhone auprès d'Apple.
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/cle.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -quiet archive
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/sortie" "${AUTH[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/cle.p8"
