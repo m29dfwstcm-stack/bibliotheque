@@ -8,7 +8,12 @@ permissions:
   contents: read
 jobs:
   essai:
-    runs-on: macos-latest
+    # Plusieurs modèles de Mac : GitHub manque parfois de machines arm64.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     defaults:
       run:
@@ -35,7 +40,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ecran
+          name: ecran-${{ matrix.mac }}
           path: mobile/ecran.png
       - name: Compiler la version App Store, sans signature
         run: node construire.mjs && npx cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build && test ! -e build/Build/Products/Release-iphoneos/App.app/public/essai.js && ls build/Build/Products/Release-iphoneos/App.app
