@@ -82,7 +82,7 @@ $('syncForm').onsubmit=async e=>{e.preventDefault();const repo=$('repo').value.t
   catch(x){m.textContent=syncWhy(x)}$('bSync').disabled=false};
 $('bUnlink').onclick=()=>{link=null;clearTimeout(timer);localStorage.removeItem('biblio-sync');setUi();$('syncMsg').textContent='Appareil dissocié. Les livres restent ici.'};
 $('gkey').onchange=e=>attempt(()=>localStorage.setItem('biblio-gkey',JSON.stringify(e.target.value.trim())));
-const give=(n,t,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)};
+const give=(n,t,d)=>{if(window.natif)return natif.give(n,d).catch(()=>toast('Le fichier n’a pas pu être partagé.'));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)};
 $('bSave').onclick=()=>give('bibliotheque-'+today()+'.json','application/json',JSON.stringify({version:1,books:all}));
 $('bLoad').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;const m=$('saveMsg');
@@ -286,5 +286,5 @@ addEventListener('storage',e=>{if(e.key==DB||e.key=='biblio-veille'){all=load(DB
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();else if(link&&timer){clearTimeout(timer);sync()}});addEventListener('online',sync);
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
 navigator.storage?.persist?.().catch(()=>{});
-if(location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
+if(!window.natif&&location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }

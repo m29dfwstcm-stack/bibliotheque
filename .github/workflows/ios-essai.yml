@@ -1,0 +1,41 @@
+name: Essai iOS
+on:
+  push:
+    branches: [main, mobile]
+    paths: ['mobile/**', 'app.js', 'opera.js', 'index.html', '.github/workflows/ios-essai.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: xcodebuild -version && xcrun simctl list devices available | grep -E 'iPhone|--' | head -30
+      - run: npm ci && node construire.mjs --essai && npx cap sync ios
+      - name: Compiler pour le simulateur
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Lancer et contrôler
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          (xcrun simctl launch --console-pty "$ID" io.github.m29dfwstcmstack.bibliotheque > journal.txt 2>&1 &)
+          for i in $(seq 40); do grep -q 'ESSAI FIN' journal.txt && break; sleep 3; done
+          sleep 3; xcrun simctl io "$ID" screenshot ecran.png
+          grep -a 'ESSAI' journal.txt || { tail -60 journal.txt; exit 1; }
+          grep -qa 'ESSAI FIN' journal.txt && grep -qa '8 livres' journal.txt && ! grep -aE 'ESSAI (ERREUR|CSP)' journal.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecran
+          path: mobile/ecran.png
+      - name: Compiler la version App Store, sans signature
+        run: node construire.mjs && npx cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build && test ! -e build/Build/Products/Release-iphoneos/App.app/public/essai.js && ls build/Build/Products/Release-iphoneos/App.app
