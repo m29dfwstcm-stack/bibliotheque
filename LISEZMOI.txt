@@ -1,0 +1,57 @@
+MA BIBLIOTHÈQUE
+
+Application web installable sur téléphone et ordinateur. Aucun serveur à gérer.
+
+
+1. METTRE EN LIGNE
+
+Le scan par caméra exige une adresse en https.
+Le plus simple, avec un compte GitHub gratuit :
+- créer un dépôt public, par exemple "bibliotheque", et y déposer tout le contenu de ce dossier (le dossier alertes n'est pas nécessaire)
+- Settings > Pages > Deploy from a branch > main > Save
+- l'adresse est https://VOTRE-COMPTE.github.io/bibliotheque/
+Ce dépôt ne contient que l'application, jamais vos livres.
+N'importe quel autre hébergeur de fichiers statiques convient aussi.
+
+
+2. INSTALLER
+
+iPhone : ouvrir l'adresse dans Safari, Partager, Sur l'écran d'accueil.
+Android : ouvrir dans Chrome, menu, Installer l'application.
+Ordinateur : ouvrir l'adresse, ou l'installer depuis la barre d'adresse de Chrome ou Edge.
+
+
+3. SYNCHRONISER LE TÉLÉPHONE ET L'ORDINATEUR
+
+Sans cette étape, chaque appareil garde sa propre liste.
+- créer un second dépôt GitHub, PRIVÉ, par exemple "mes-livres"
+- GitHub > Settings > Developer settings > Fine-grained tokens > Generate new token
+- Repository access : Only select repositories > mes-livres
+- Permissions > Contents : Read and write
+- choisir une date d'expiration, puis copier le jeton
+- dans l'application, sur chaque appareil : Réglages, saisir le dépôt et le jeton
+Le jeton reste dans le navigateur de l'appareil. En cas de perte du téléphone, le révoquer sur GitHub.
+Si un même livre est modifié sur deux appareils, la modification la plus récente l'emporte.
+
+
+4. SAUVEGARDER
+
+Réglages > Télécharger une sauvegarde. À faire de temps en temps si la synchronisation n'est pas activée :
+effacer les données du navigateur efface aussi les livres.
+
+
+5. RECEVOIR LES ALERTES OPÉRA
+
+Un robot lit deux fois par jour les pages choisies et vous écrit quand il repère une nouvelle date en France.
+Il tourne dans votre dépôt PRIVÉ (mes-livres). L'étape 3 doit être faite avant.
+- dans le dépôt mes-livres : Add file > Create new file
+- nom du fichier, à taper en entier : .github/workflows/veille.yml
+- ouvrir alertes/veille.yml avec un éditeur de texte, tout copier, coller, puis Commit changes
+- dans l'application : Opéra > Artistes, suivre un artiste et indiquer la page de son agenda
+- Opéra > Alertes, ajouter des salles ou festivals
+- premier essai : dépôt mes-livres > Actions > Alertes opéra > Run workflow
+Les alertes arrivent par e-mail (ou dans l'application GitHub du téléphone) et dans l'onglet Opéra.
+Si aucun e-mail n'arrive : GitHub > Settings > Notifications, vérifier que Email est coché.
+
+Limites : le robot ne voit que les pages indiquées. Certains sites refusent les robots ou n'affichent leurs dates
+qu'après chargement ; l'application le signale à côté de chaque page. Toujours vérifier la date avant de réserver.
