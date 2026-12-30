@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   envoyer:
-    runs-on: macos-latest
+    runs-on: macos-26-intel # les Mac arm64 manquent souvent
     timeout-minutes: 40
     defaults:
       run:

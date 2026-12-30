@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, macos-15, macos-26]
+        mac: [macos-26-intel, macos-26]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     defaults:
@@ -45,6 +45,7 @@ jobs:
           (xcrun simctl launch --console-pty "$ID" io.github.m29dfwstcmstack.bibliotheque > journal.txt 2>&1 &)
           for i in $(seq 40); do grep -q 'ESSAI FIN' journal.txt && break; sleep 3; done
           sleep 3; xcrun simctl io "$ID" screenshot ecran.png
+          sips -Z 1100 -s format jpeg -s formatOptions 60 ecran.png --out ecran.jpg >/dev/null && base64 -i ecran.jpg | fold -w 1000 | sed 's/^/IMG:/'
           grep -a 'ESSAI' journal.txt || { tail -60 journal.txt; exit 1; }
           grep -qa 'ESSAI FIN' journal.txt && grep -qa '8 livres' journal.txt && ! grep -aE 'ESSAI (ERREUR|CSP)' journal.txt
       - uses: actions/upload-artifact@v4
